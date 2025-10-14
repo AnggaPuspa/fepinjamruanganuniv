@@ -1,0 +1,24 @@
+{
+  "ruangan": [
+    {
+      "id": 1,
+      "nama": "Ruang Rapat A",
+      "tipe": "Rapat",
+      "kapasitas": 20,
+      "fasilitas": ["AC", "Proyektor", "Papan Tulis"],
+      "foto": "/images/ruang-rapat.jpg",
+      "status": "tersedia"
+    },
+    {
+      "id": 2,
+      "nama": "Lab Komputer 1",
+      "tipe": "Lab",
+      "kapasitas": 40,
+      "fasilitas": ["Komputer", "AC"],
+      "foto": "/images/lab.jpg",
+      "status": "digunakan"
+    }
+  ],
+  "permohonan": [],
+  "users": []
+}
