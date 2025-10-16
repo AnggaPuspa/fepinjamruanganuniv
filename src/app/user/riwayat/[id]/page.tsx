@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
-import { ArrowLeft, Trash2, XCircle } from 'lucide-react'
+import { ArrowLeft, Trash2, XCircle, Link2, FileText, Calendar, Clock, MapPin, Hash, CheckCircle2 } from 'lucide-react'
 import { fetchMyPermohonan, cancelPermohonan } from '@/lib/api'
 import { format } from 'date-fns'
 import { id as localeId } from 'date-fns/locale'
@@ -23,10 +23,26 @@ type Permohonan = {
 }
 
 const statusLabels = {
-  menunggu_persetujuan: { text: 'Menunggu Persetujuan', color: 'bg-yellow-100 text-yellow-800' },
-  disetujui: { text: 'Disetujui', color: 'bg-green-100 text-green-800' },
-  ditolak: { text: 'Ditolak', color: 'bg-red-100 text-red-800' },
-  dibatalkan: { text: 'Dibatalkan', color: 'bg-gray-100 text-gray-700' },
+  menunggu_persetujuan: { 
+    text: 'Menunggu Persetujuan', 
+    color: 'bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400 border border-amber-200 dark:border-amber-800',
+    icon: Clock
+  },
+  disetujui: { 
+    text: 'Disetujui', 
+    color: 'bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400 border border-green-200 dark:border-green-800',
+    icon: CheckCircle2
+  },
+  ditolak: { 
+    text: 'Ditolak', 
+    color: 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400 border border-red-200 dark:border-red-800',
+    icon: XCircle
+  },
+  dibatalkan: { 
+    text: 'Dibatalkan', 
+    color: 'bg-gray-100 text-gray-600 dark:bg-gray-800/50 dark:text-gray-400 border border-gray-200 dark:border-gray-700',
+    icon: XCircle
+  },
 }
 
 export default function DetailPeminjamanPage() {
@@ -38,6 +54,7 @@ export default function DetailPeminjamanPage() {
   const [loading, setLoading] = useState(true)
   const [processing, setProcessing] = useState(false)
   const [error, setError] = useState('')
+  const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     if (!id) return
@@ -51,13 +68,13 @@ export default function DetailPeminjamanPage() {
         return
       }
       try {
-        // Token dikirim otomatis via interceptor
         const response = await fetchMyPermohonan()
         const found = response.permohonan.find((x: Permohonan) => String(x.id) === String(id))
         setItem(found || null)
         setError('')
-      } catch (err: any) {
-        setError(err.message || 'Gagal memuat detail permohonan.')
+      } catch (err: unknown) {
+        const errorMessage = err instanceof Error ? err.message : 'Gagal memuat detail permohonan.'
+        setError(errorMessage)
       } finally {
         setLoading(false)
       }
@@ -81,8 +98,7 @@ export default function DetailPeminjamanPage() {
     }
 
     try {
-      // access token tidak perlu, cukup kirim id & alasan
-      await cancelPermohonan(item.id, 'Dibatalkan oleh user') // Alasan bisa diinput user
+      await cancelPermohonan(item.id, 'Dibatalkan oleh user')
       
       setItem((prev) => {
         if (!prev) return null
@@ -91,32 +107,45 @@ export default function DetailPeminjamanPage() {
           ...prev,
           status: 'dibatalkan',
           dibatalkanOlehId: user.id,
-          alasanPenolakan: 'Dibatalkan oleh user' // Menambahkan alasan
+          alasanPenolakan: 'Dibatalkan oleh user'
         }
       })
       
       alert('Permohonan berhasil dibatalkan.')
-    } catch (err: any) {
-      setError(err.message || 'Gagal membatalkan permohonan.')
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Gagal membatalkan permohonan.'
+      setError(errorMessage)
     } finally {
       setProcessing(false)
     }
   }
 
+  const handleCopyLink = () => {
+    navigator.clipboard?.writeText(window.location.href)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
   if (loading) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center text-gray-500 animate-pulse">
-        <div className="w-10 h-10 border-4 border-gray-300 border-t-blue-500 rounded-full animate-spin mb-4" />
-        Memuat detail peminjaman...
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50 dark:from-neutral-950 dark:via-neutral-900 dark:to-neutral-950 flex flex-col items-center justify-center animate-fade-in">
+        <div className="relative">
+          <div className="w-16 h-16 border-4 border-purple-100 dark:border-purple-900/30 rounded-full" />
+          <div className="w-16 h-16 border-4 border-transparent border-t-purple-600 dark:border-t-purple-500 rounded-full animate-spin absolute top-0 left-0" />
+        </div>
+        <p className="mt-6 text-gray-600 dark:text-gray-400 font-medium">Memuat detail peminjaman...</p>
       </div>
     )
   }
 
   if (error) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center">
-        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-xl shadow-md" role="alert">
-          <span className="block sm:inline">{error}</span>
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50 dark:from-neutral-950 dark:via-neutral-900 dark:to-neutral-950 flex items-center justify-center p-6 animate-fade-in">
+        <div className="bg-red-50 dark:bg-red-900/20 border-2 border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-6 py-4 rounded-2xl shadow-lg max-w-md" role="alert">
+          <div className="flex items-start gap-3">
+            <XCircle className="w-5 h-5 mt-0.5 flex-shrink-0" />
+            <span className="block">{error}</span>
+          </div>
         </div>
       </div>
     )
@@ -124,140 +153,249 @@ export default function DetailPeminjamanPage() {
 
   if (!item) {
     return (
-      <div className="min-h-[50vh] p-6">
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50 dark:from-neutral-950 dark:via-neutral-900 dark:to-neutral-950 p-6 animate-fade-in">
         <button
           onClick={handleBack}
-          className="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-800"
+          className="inline-flex items-center gap-2 text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-purple-600 dark:hover:text-purple-400 transition-colors duration-200 mb-8 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 dark:focus:ring-offset-neutral-900 rounded-lg px-2 py-1"
+          aria-label="Kembali ke halaman riwayat"
         >
-          <ArrowLeft size={16} /> Kembali
+          <ArrowLeft size={18} /> Kembali
         </button>
 
-        <div className="mt-8 bg-white rounded-2xl shadow p-6 text-center">
-          <p className="text-gray-600">Detail peminjaman tidak ditemukan.</p>
-          <p className="text-sm text-gray-400 mt-2">Mungkin sudah dihapus atau ID salah.</p>
+        <div className="mt-8 bg-white/90 dark:bg-neutral-900/70 backdrop-blur-sm rounded-2xl shadow-md border border-gray-100 dark:border-neutral-800 p-8 text-center max-w-2xl mx-auto">
+          <div className="w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-4">
+            <FileText className="w-8 h-8 text-gray-400" />
+          </div>
+          <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-200 mb-2">Detail Tidak Ditemukan</h2>
+          <p className="text-gray-600 dark:text-gray-400">Detail peminjaman tidak ditemukan.</p>
+          <p className="text-sm text-gray-400 dark:text-gray-500 mt-1">Mungkin sudah dihapus atau ID salah.</p>
         </div>
       </div>
     )
   }
 
   const statusInfo = statusLabels[item.status]
-  const isCancellable = ['menunggu_persetujuan', 'disetujui'].includes(item.status);
+  const StatusIcon = statusInfo.icon
+  const isCancellable = ['menunggu_persetujuan', 'disetujui'].includes(item.status)
 
   return (
-    <div className="min-h-[70vh] p-6">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-4">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50 dark:from-neutral-950 dark:via-neutral-900 dark:to-neutral-950 animate-fade-in">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Header Section */}
+        <div className="mb-8">
           <button
             onClick={handleBack}
-            className="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-800"
+            className="inline-flex items-center gap-2 text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-purple-600 dark:hover:text-purple-400 transition-colors duration-200 mb-6 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 dark:focus:ring-offset-neutral-900 rounded-lg px-2 py-1"
+            aria-label="Kembali ke halaman riwayat"
           >
-            <ArrowLeft size={16} /> Kembali
+            <ArrowLeft size={18} /> Kembali
           </button>
-          <div>
-            <h1 className="text-2xl font-semibold text-gray-800">Detail Peminjaman</h1>
-            <p className="text-sm text-gray-500">Informasi lengkap permohonan Anda</p>
-          </div>
-        </div>
 
-        <div>
-          <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold ${statusInfo.color}`}>
-            {statusInfo.text}
-          </span>
-        </div>
-      </div>
-
-      {/* Content */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left: Summary */}
-        <div className="lg:col-span-2 bg-white rounded-2xl shadow p-6 border border-gray-100">
-          <div className="mb-4">
-            <h2 className="text-lg font-medium text-gray-700">Rincian Kegiatan</h2>
-            <p className="text-sm text-gray-500 mt-1">Detail nama kegiatan & deskripsi</p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <p className="text-xs text-gray-500">Nama Kegiatan</p>
-              <p className="text-gray-800 font-medium">{item.namaKegiatan}</p>
-            </div>
-            <div>
-              <p className="text-xs text-gray-500">Ruangan</p>
-              <p className="text-gray-800 font-medium">{item.ruangan.nama}</p>
-            </div>
-            <div>
-              <p className="text-xs text-gray-500">Waktu</p>
-              <p className="text-gray-800 font-medium">
-                {format(new Date(item.mulaiAt), 'd MMMM yyyy', { locale: localeId })}
-              </p>
-              <p className="text-gray-800 font-medium">
-                {format(new Date(item.mulaiAt), 'HH:mm')} — {format(new Date(item.selesaiAt), 'HH:mm')}
+              <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white mb-2 tracking-tight">
+                Detail Peminjaman
+              </h1>
+              <p className="text-sm text-gray-600 dark:text-gray-400">
+                Informasi lengkap permohonan Anda
               </p>
             </div>
-          </div>
 
-          {item.deskripsi && (
-            <div className="mt-6">
-              <p className="text-xs text-gray-500">Deskripsi Kegiatan</p>
-              <div className="mt-2 p-4 bg-gray-50 rounded-lg text-gray-700">
-                {item.deskripsi}
-              </div>
+            <div className="flex-shrink-0">
+              <span className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold ${statusInfo.color} shadow-sm transition-all duration-200`}>
+                <StatusIcon size={18} className="flex-shrink-0" />
+                {statusInfo.text}
+              </span>
             </div>
-          )}
-          
-          {item.alasanPenolakan && item.status === 'ditolak' && (
-            <div className="mt-6">
-              <p className="text-xs text-gray-500">Alasan Penolakan</p>
-              <div className="mt-2 p-4 bg-red-50 rounded-lg text-red-700">
-                <p>{item.alasanPenolakan}</p>
-              </div>
-            </div>
-          )}
+          </div>
         </div>
 
-            {/* Right: Actions & meta */}
-            <aside className="bg-white rounded-2xl shadow p-6 border border-gray-100 flex flex-col gap-4">
-              <div>
-                <p className="text-xs text-gray-500">ID Pengajuan</p>
-                <p className="text-gray-800 font-medium break-all">{item.id}</p>
-              </div>
-              <div>
-                <p className="text-xs text-gray-500">Tanggal Pengajuan</p>
-                <p className="text-gray-800 font-medium">
-                  {format(new Date(item.createdAt), 'd MMMM yyyy HH:mm', { locale: localeId })}
+        {/* Main Content Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left Column - Rincian Kegiatan */}
+          <div className="lg:col-span-2 space-y-6">
+            <div className="bg-white/90 dark:bg-neutral-900/70 backdrop-blur-sm rounded-2xl shadow-md hover:shadow-lg border border-gray-100 dark:border-neutral-800 p-6 md:p-8 transition-all duration-200">
+              <div className="mb-6 pb-4 border-b border-gray-100 dark:border-neutral-800">
+                <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-1">
+                  Rincian Kegiatan
+                </h2>
+                <p className="text-sm text-gray-500 dark:text-gray-400">
+                  Detail nama kegiatan & deskripsi
                 </p>
               </div>
-    
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                {/* Nama Kegiatan */}
+                <div className="group">
+                  <div className="flex items-center gap-2 mb-2">
+                    <FileText className="w-4 h-4 text-purple-500" />
+                    <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                      Nama Kegiatan
+                    </p>
+                  </div>
+                  <p className="text-gray-900 dark:text-white font-semibold text-lg">
+                    {item.namaKegiatan}
+                  </p>
+                </div>
+
+                {/* Ruangan */}
+                <div className="group">
+                  <div className="flex items-center gap-2 mb-2">
+                    <MapPin className="w-4 h-4 text-blue-500" />
+                    <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                      Ruangan
+                    </p>
+                  </div>
+                  <p className="text-gray-900 dark:text-white font-semibold text-lg">
+                    {item.ruangan.nama}
+                  </p>
+                </div>
+
+                {/* Tanggal */}
+                <div className="group">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Calendar className="w-4 h-4 text-orange-500" />
+                    <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                      Tanggal
+                    </p>
+                  </div>
+                  <p className="text-gray-900 dark:text-white font-semibold">
+                    {format(new Date(item.mulaiAt), 'd MMMM yyyy', { locale: localeId })}
+                  </p>
+                </div>
+
+                {/* Waktu */}
+                <div className="group">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Clock className="w-4 h-4 text-green-500" />
+                    <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                      Waktu
+                    </p>
+                  </div>
+                  <p className="text-gray-900 dark:text-white font-semibold">
+                    {format(new Date(item.mulaiAt), 'HH:mm')} — {format(new Date(item.selesaiAt), 'HH:mm')}
+                  </p>
+                </div>
+              </div>
+
+              {/* Deskripsi */}
+              {item.deskripsi && (
+                <div className="mt-8">
+                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">
+                    Deskripsi Kegiatan
+                  </p>
+                  <div className="p-5 bg-gradient-to-br from-gray-50 to-gray-100/50 dark:from-neutral-800 dark:to-neutral-800/50 rounded-xl text-gray-700 dark:text-gray-300 leading-relaxed border border-gray-200 dark:border-neutral-700">
+                    {item.deskripsi}
+                  </div>
+                </div>
+              )}
+
+              {/* Alasan Penolakan */}
+              {item.alasanPenolakan && item.status === 'ditolak' && (
+                <div className="mt-8">
+                  <p className="text-xs font-semibold text-red-600 dark:text-red-400 uppercase tracking-wider mb-3">
+                    Alasan Penolakan
+                  </p>
+                  <div className="p-5 bg-gradient-to-br from-red-50 to-red-100/50 dark:from-red-900/20 dark:to-red-900/10 rounded-xl text-red-700 dark:text-red-400 leading-relaxed border-l-4 border-red-500">
+                    {item.alasanPenolakan}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Right Column - Informasi Pengajuan */}
+          <aside className="lg:sticky lg:top-8 h-fit space-y-6">
+            <div className="bg-white/90 dark:bg-neutral-900/70 backdrop-blur-sm rounded-2xl shadow-md hover:shadow-lg border border-gray-100 dark:border-neutral-800 p-6 transition-all duration-200">
+              <div className="mb-6 pb-4 border-b border-gray-100 dark:border-neutral-800">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                  Informasi Pengajuan
+                </h2>
+              </div>
+
+              {/* ID Pengajuan */}
+              <div className="mb-6">
+                <div className="flex items-center gap-2 mb-2">
+                  <Hash className="w-4 h-4 text-purple-500" />
+                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    ID Pengajuan
+                  </p>
+                </div>
+                <p className="text-gray-900 dark:text-white font-mono text-sm break-all bg-gray-50 dark:bg-neutral-800 px-3 py-2 rounded-lg">
+                  {item.id}
+                </p>
+              </div>
+
+              {/* Tanggal Pengajuan */}
+              <div className="mb-6">
+                <div className="flex items-center gap-2 mb-2">
+                  <Calendar className="w-4 h-4 text-blue-500" />
+                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    Tanggal Pengajuan
+                  </p>
+                </div>
+                <p className="text-gray-900 dark:text-white font-medium">
+                  {format(new Date(item.createdAt), 'd MMMM yyyy', { locale: localeId })}
+                </p>
+                <p className="text-gray-600 dark:text-gray-400 text-sm">
+                  {format(new Date(item.createdAt), 'HH:mm', { locale: localeId })} WIB
+                </p>
+              </div>
+
               {/* Actions */}
-              <div className="mt-auto pt-4 border-t border-gray-100 flex flex-col gap-2">
+              <div className="pt-6 border-t border-gray-100 dark:border-neutral-800 space-y-3">
                 {isCancellable && (
                   <button
                     onClick={handleCancel}
                     disabled={processing}
-                    className={`w-full inline-flex items-center justify-center gap-2 py-2 rounded-lg text-white transition ${
+                    className={`w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-semibold text-white transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 dark:focus:ring-offset-neutral-900 ${
                       processing
-                        ? 'bg-red-400 cursor-not-allowed'
-                        : 'bg-red-600 hover:bg-red-700'
+                        ? 'bg-red-400 dark:bg-red-500/50 cursor-not-allowed'
+                        : 'bg-gradient-to-r from-red-600 to-red-500 hover:from-red-700 hover:to-red-600 shadow-md hover:shadow-lg focus:ring-red-500 transform hover:scale-[1.02]'
                     }`}
+                    aria-label="Batalkan pengajuan peminjaman"
                   >
-                    <Trash2 size={16} />{' '}
+                    <Trash2 size={18} />
                     {processing ? 'Membatalkan...' : 'Batalkan Pengajuan'}
                   </button>
                 )}
+
                 {!isCancellable && (
-                  <div className="flex items-center gap-2 text-sm text-gray-500 bg-gray-100 p-2 rounded-lg">
-                    <XCircle size={16} />
+                  <div className="flex items-center gap-3 text-sm text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-neutral-800 p-3 rounded-xl border border-gray-200 dark:border-neutral-700">
+                    <XCircle size={18} className="flex-shrink-0" />
                     <span>Tidak bisa dibatalkan pada status ini.</span>
                   </div>
                 )}
+
                 <button
-                  onClick={() => navigator.clipboard?.writeText(window.location.href)}
-                  className="w-full border border-gray-200 py-2 rounded-lg text-sm text-gray-700 hover:bg-gray-50 transition"
+                  onClick={handleCopyLink}
+                  className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-semibold text-gray-700 dark:text-gray-300 bg-white dark:bg-neutral-800 border-2 border-gray-200 dark:border-neutral-700 hover:border-purple-500 dark:hover:border-purple-500 hover:bg-gray-50 dark:hover:bg-neutral-750 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 dark:focus:ring-offset-neutral-900 transform hover:scale-[1.02]"
+                  aria-label="Salin link detail peminjaman"
                 >
-                  Salin Link Detail
+                  <Link2 size={18} />
+                  {copied ? 'Link Tersalin!' : 'Salin Link Detail'}
                 </button>
               </div>
-            </aside>
-          </div>
+            </div>
+          </aside>
         </div>
-      )
-    }
+      </div>
+
+      <style jsx>{`
+        @keyframes fade-in {
+          from {
+            opacity: 0;
+            transform: translateY(10px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+        .animate-fade-in {
+          animation: fade-in 0.4s ease-out;
+        }
+      `}</style>
+    </div>
+  )
+}

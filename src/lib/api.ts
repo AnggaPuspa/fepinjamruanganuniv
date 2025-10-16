@@ -1,6 +1,6 @@
-import axios, { AxiosError } from 'axios'
+import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios'
+import { PermohonanData, RuanganData } from '@/types'
 
-// Definisikan tipe dasar yang diperlukan
 export interface LoginResponse {
   access_token: string
   refresh_token: string
@@ -12,13 +12,12 @@ export interface LoginResponse {
   }
 }
 
-export const BASE_URL = 'http://localhost:3000/api/v1'
+export const BASE_URL = 'http://localhost:3001/api/v1'
 
 const api = axios.create({
   baseURL: BASE_URL,
 })
 
-// === Request Interceptor ===
 api.interceptors.request.use(
   (config) => {
     const accessToken = localStorage.getItem('access_token')
@@ -30,11 +29,10 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 )
 
-// === Response Interceptor (Refresh Token Handler) ===
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const originalRequest: any = error.config
+    const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean }
 
     if (!error.response) {
       return Promise.reject(error)
@@ -43,7 +41,7 @@ api.interceptors.response.use(
     if (
       error.response.status === 401 &&
       !originalRequest._retry &&
-      !originalRequest.url.includes('/auth/refresh')
+      !originalRequest.url?.includes('/auth/refresh')
     ) {
       originalRequest._retry = true
       const refreshToken = localStorage.getItem('refresh_token')
@@ -78,7 +76,6 @@ api.interceptors.response.use(
   }
 )
 
-// === Fungsi Global Error Handler ===
 function handleError(error: unknown, defaultMessage: string): never {
   if (axios.isAxiosError(error)) {
     throw new Error(error.response?.data?.message || defaultMessage)
@@ -86,14 +83,21 @@ function handleError(error: unknown, defaultMessage: string): never {
   throw new Error(defaultMessage)
 }
 
-// === FUNGSI API UTAMA ===
-
 export async function login(email: string, password: string): Promise<LoginResponse> {
   try {
     const response = await api.post('/auth/login', { email, password })
     return response.data.data
   } catch (error) {
     handleError(error, 'Gagal login.')
+  }
+}
+
+export async function register(nama: string, email: string, password: string) {
+  try {
+    const response = await api.post('/auth/register', { nama, email, password })
+    return response.data.data
+  } catch (error) {
+    handleError(error, 'Gagal mendaftarkan akun.')
   }
 }
 
@@ -106,10 +110,8 @@ export async function fetchRooms() {
   }
 }
 
-// FUNGSI BARU: Mengambil jadwal peminjaman untuk ruangan tertentu
 export async function fetchRuanganSchedule(id: string, start: string, end: string) {
   try {
-    // Memanggil GET /ruangan/{id}/jadwal dengan parameter start dan end
     const response = await api.get(`/ruangan/${id}/jadwal`, {
       params: { start, end },
     })
@@ -119,9 +121,18 @@ export async function fetchRuanganSchedule(id: string, start: string, end: strin
   }
 }
 
-export async function createPermohonan(permohonanData: any) {
+export async function createPermohonan(permohonanData: PermohonanData) {
   try {
-    const response = await api.post('/permohonan', permohonanData)
+    const backendPayload = {
+      ruangan_id: permohonanData.ruanganId,
+      nama_kegiatan: permohonanData.namaKegiatan,
+      deskripsi: permohonanData.deskripsi || '',
+      mulai_at: permohonanData.mulaiAt,
+      selesai_at: permohonanData.selesaiAt,
+      jumlah_peserta: permohonanData.jumlahPeserta,
+    }
+
+    const response = await api.post('/permohonan', backendPayload)
     return response.data.data
   } catch (error) {
     handleError(error, 'Gagal membuat permohonan.')
@@ -212,7 +223,7 @@ export async function deactivateRuangan(id: string) {
   }
 }
 
-export async function createRuangan(ruanganData: any) {
+export async function createRuangan(ruanganData: RuanganData) {
   try {
     const response = await api.post('/admin/ruangan', ruanganData)
     return response.data.data
@@ -221,7 +232,7 @@ export async function createRuangan(ruanganData: any) {
   }
 }
 
-export async function updateRuangan(id: string, ruanganData: any) {
+export async function updateRuangan(id: string, ruanganData: RuanganData) {
   try {
     const response = await api.patch(`/admin/ruangan/${id}`, ruanganData)
     return response.data.data
@@ -232,10 +243,19 @@ export async function updateRuangan(id: string, ruanganData: any) {
 
 export async function fetchRuanganById(id: string) {
   try {
-    const response = await api.get(`/ruangan/${id}`) 
+    const response = await api.get(`/ruangan/${id}`)
     return response.data.data
   } catch (error) {
     handleError(error, 'Gagal mengambil detail ruangan.')
+  }
+}
+
+export async function fetchMe() {
+  try {
+    const response = await api.get('/auth/me')
+    return response.data.data
+  } catch (error) {
+    handleError(error, 'Gagal mengambil profile user.')
   }
 }
 
@@ -243,8 +263,8 @@ export async function fetchAdminSchedule(startDate: string, endDate: string) {
   try {
     const response = await api.get('/admin/jadwal', {
       params: {
-        start: startDate, 
-        end: endDate, 
+        start: startDate,
+        end: endDate,
       },
     })
     return response.data.data

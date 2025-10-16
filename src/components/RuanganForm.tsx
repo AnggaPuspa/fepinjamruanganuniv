@@ -3,15 +3,14 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createRuangan, updateRuangan, fetchRuanganById } from '@/lib/api'
-import { ArrowLeft, Save } from 'lucide-react'
+import { ArrowLeft, Save, Building2, Users, FileText, Wrench } from 'lucide-react'
 
-// Definisikan tipe dasar Ruangan sesuai skema BE
 type RuanganFormData = {
   nama: string
   tipe: string
   kapasitas: number
   deskripsi: string
-  fasilitasInput: string // String fasilitas dipisahkan koma
+  fasilitasInput: string 
 }
 
 type Mode = 'tambah' | 'edit'
@@ -38,7 +37,6 @@ export default function RuanganForm({ mode, ruanganId }: RuanganFormProps) {
 
   const validTipes = ['kelas', 'laboratorium', 'auditorium', 'aula', 'ruang_meeting', 'lainnya']
 
-  // Load data untuk mode edit
   useEffect(() => {
     if (mode === 'edit' && ruanganId) {
       const loadRuanganData = async () => {
@@ -59,9 +57,10 @@ export default function RuanganForm({ mode, ruanganId }: RuanganFormProps) {
             setInitialLoadError(true)
             setError('Data ruangan tidak ditemukan.')
           }
-        } catch (err: any) {
+        } catch (err: unknown) {
           setInitialLoadError(true)
-          setError(err.message || 'Gagal memuat data ruangan untuk diedit.')
+          const errorMessage = err instanceof Error ? err.message : 'Gagal memuat data ruangan untuk diedit.'
+          setError(errorMessage)
         } finally {
           setLoading(false)
         }
@@ -92,134 +91,180 @@ export default function RuanganForm({ mode, ruanganId }: RuanganFormProps) {
         alert('Ruangan berhasil diperbarui!')
       }
       router.push('/admin/ruangan')
-    } catch (err: any) {
-      setError(err.message || `Gagal ${mode} ruangan.`)
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : `Gagal ${mode} ruangan.`
+      setError(errorMessage)
     } finally {
       setLoading(false)
     }
   }
 
   if (loading && mode === 'edit') {
-    return <div className="p-6">Memuat data ruangan...</div>
+    return (
+      <div className="max-w-2xl mx-auto">
+        <div className="bg-white/90 backdrop-blur-sm rounded-3xl shadow-md ring-1 ring-black/5 p-8">
+          <div className="flex flex-col items-center justify-center py-12">
+            <div className="w-12 h-12 border-4 border-gray-200 border-t-[#7C4DFF] rounded-full animate-spin mb-4" />
+            <p className="text-gray-600">Memuat data ruangan...</p>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   if (initialLoadError) {
     return (
-        <div className="bg-red-100 border border-red-400 text-red-700 p-4 rounded-xl">
-            <h2 className="font-semibold mb-2">Gagal Memuat</h2>
-            <p>{error}</p>
-            <button onClick={() => router.push('/admin/ruangan')} className="mt-4 text-blue-600 underline">
-                Kembali ke Daftar Ruangan
+      <div className="max-w-2xl mx-auto">
+        <div className="bg-white/90 backdrop-blur-sm rounded-3xl shadow-md ring-1 ring-black/5 p-8">
+          <div className="bg-rose-50 border border-rose-200 text-rose-800 p-6 rounded-2xl">
+            <h2 className="font-semibold text-lg mb-2">Gagal Memuat Data</h2>
+            <p className="mb-4">{error}</p>
+            <button 
+              onClick={() => router.push('/admin/ruangan')} 
+              className="inline-flex items-center gap-2 text-[#7C4DFF] hover:text-[#68B4F6] font-semibold hover:underline transition-colors duration-200"
+            >
+              <ArrowLeft size={16} />
+              Kembali ke Daftar Ruangan
             </button>
+          </div>
         </div>
+      </div>
     )
   }
 
-
   return (
-    <div className="max-w-xl bg-white shadow-lg rounded-2xl p-6 border border-gray-100">
-      {error && (
-        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4" role="alert">
-          <span className="block sm:inline">{error}</span>
-        </div>
-      )}
-      <form onSubmit={handleSubmit} className="space-y-5">
-        
-        {/* Nama Ruangan */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Nama Ruangan</label>
-          <input
-            type="text"
-            value={formData.nama}
-            onChange={(e) => setFormData({ ...formData, nama: e.target.value })}
-            required
-            className="w-full border border-gray-300 rounded-lg px-3 py-2"
-            placeholder="Contoh: Lab Komputer C-301"
-            disabled={loading}
-          />
-        </div>
+    <div className="max-w-2xl mx-auto">
+      <div className="bg-white/90 backdrop-blur-sm rounded-3xl shadow-[0_10px_25px_-10px_rgba(16,24,40,0.1)] ring-1 ring-black/5 p-8">
+        {error && (
+          <div className="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-2xl mb-6 flex items-start gap-3" role="alert">
+            <div className="flex-shrink-0 mt-0.5">
+              <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+              </svg>
+            </div>
+            <span className="flex-1">{error}</span>
+          </div>
+        )}
 
-        {/* Tipe Ruangan */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Tipe Ruangan</label>
-          <select
-            value={formData.tipe}
-            onChange={(e) => setFormData({ ...formData, tipe: e.target.value })}
-            required
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white"
-            disabled={loading}
-          >
-            {validTipes.map(tipe => (
-              <option key={tipe} value={tipe}>
-                {tipe.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
-              </option>
-            ))}
-          </select>
-        </div>
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Nama Ruangan */}
+          <div>
+            <label htmlFor="namaRuangan" className="flex items-center gap-2 text-sm font-semibold text-gray-700 mb-2">
+              <Building2 size={16} className="text-[#7C4DFF]" />
+              Nama Ruangan
+            </label>
+            <input
+              id="namaRuangan"
+              type="text"
+              value={formData.nama}
+              onChange={(e) => setFormData({ ...formData, nama: e.target.value })}
+              required
+              className="w-full border border-gray-300 rounded-xl px-4 py-3 text-gray-900 placeholder:text-gray-400 hover:border-[#7C4DFF]/30 focus:outline-none focus:ring-2 focus:ring-[#7C4DFF]/20 focus:border-[#7C4DFF] transition-all duration-200"
+              placeholder="Contoh: Lab Komputer C-301"
+              disabled={loading}
+            />
+          </div>
 
-        {/* Kapasitas */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Kapasitas (Orang)</label>
-          <input
-            type="number"
-            value={formData.kapasitas}
-            onChange={(e) => setFormData({ ...formData, kapasitas: parseInt(e.target.value) || 0 })}
-            required
-            min="1"
-            max="1000"
-            className="w-full border border-gray-300 rounded-lg px-3 py-2"
-            placeholder="Min 1, Max 1000"
-            disabled={loading}
-          />
-        </div>
-        
-        {/* Fasilitas */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Fasilitas (Pisahkan dengan koma)</label>
-          <input
-            type="text"
-            value={formData.fasilitasInput}
-            onChange={(e) => setFormData({ ...formData, fasilitasInput: e.target.value })}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2"
-            placeholder="Contoh: Proyektor, AC, Whiteboard"
-            disabled={loading}
-          />
-        </div>
+          {/* Tipe Ruangan */}
+          <div>
+            <label htmlFor="tipeRuangan" className="block text-sm font-semibold text-gray-700 mb-2">
+              Tipe Ruangan
+            </label>
+            <select
+              id="tipeRuangan"
+              value={formData.tipe}
+              onChange={(e) => setFormData({ ...formData, tipe: e.target.value })}
+              required
+              className="w-full border border-gray-300 rounded-xl px-4 py-3 bg-white text-gray-900 font-medium hover:border-[#7C4DFF]/30 focus:outline-none focus:ring-2 focus:ring-[#7C4DFF]/20 focus:border-[#7C4DFF] transition-all duration-200 appearance-none cursor-pointer"
+              disabled={loading}
+              title="Pilih tipe ruangan"
+            >
+              {validTipes.map(tipe => (
+                <option key={tipe} value={tipe}>
+                  {tipe.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                </option>
+              ))}
+            </select>
+          </div>
 
-        {/* Deskripsi */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Deskripsi Ruangan</label>
-          <textarea
-            value={formData.deskripsi}
-            onChange={(e) => setFormData({ ...formData, deskripsi: e.target.value })}
-            rows={3}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2"
-            placeholder="Deskripsi detail tentang ruangan..."
-            disabled={loading}
-          />
-        </div>
+          {/* Kapasitas */}
+          <div>
+            <label htmlFor="kapasitas" className="flex items-center gap-2 text-sm font-semibold text-gray-700 mb-2">
+              <Users size={16} className="text-gray-400" />
+              Kapasitas (Orang)
+            </label>
+            <input
+              id="kapasitas"
+              type="number"
+              value={formData.kapasitas}
+              onChange={(e) => setFormData({ ...formData, kapasitas: parseInt(e.target.value) || 0 })}
+              required
+              min="1"
+              max="1000"
+              className="w-full border border-gray-300 rounded-xl px-4 py-3 text-gray-900 placeholder:text-gray-400 hover:border-[#7C4DFF]/30 focus:outline-none focus:ring-2 focus:ring-[#7C4DFF]/20 focus:border-[#7C4DFF] transition-all duration-200"
+              placeholder="Min 1, Max 1000"
+              disabled={loading}
+            />
+          </div>
+          
+          {/* Fasilitas */}
+          <div>
+            <label htmlFor="fasilitas" className="flex items-center gap-2 text-sm font-semibold text-gray-700 mb-2">
+              <Wrench size={16} className="text-gray-400" />
+              Fasilitas
+            </label>
+            <input
+              id="fasilitas"
+              type="text"
+              value={formData.fasilitasInput}
+              onChange={(e) => setFormData({ ...formData, fasilitasInput: e.target.value })}
+              className="w-full border border-gray-300 rounded-xl px-4 py-3 text-gray-900 placeholder:text-gray-400 hover:border-[#7C4DFF]/30 focus:outline-none focus:ring-2 focus:ring-[#7C4DFF]/20 focus:border-[#7C4DFF] transition-all duration-200"
+              placeholder="Contoh: Proyektor, AC, Whiteboard"
+              disabled={loading}
+            />
+            <p className="mt-1.5 text-xs text-gray-500">Pisahkan setiap fasilitas dengan koma</p>
+          </div>
 
+          {/* Deskripsi */}
+          <div>
+            <label htmlFor="deskripsi" className="flex items-center gap-2 text-sm font-semibold text-gray-700 mb-2">
+              <FileText size={16} className="text-gray-400" />
+              Deskripsi Ruangan
+            </label>
+            <textarea
+              id="deskripsi"
+              value={formData.deskripsi}
+              onChange={(e) => setFormData({ ...formData, deskripsi: e.target.value })}
+              rows={4}
+              className="w-full border border-gray-300 rounded-xl px-4 py-3 text-gray-900 placeholder:text-gray-400 hover:border-[#7C4DFF]/30 focus:outline-none focus:ring-2 focus:ring-[#7C4DFF]/20 focus:border-[#7C4DFF] transition-all duration-200 resize-none"
+              placeholder="Deskripsi detail tentang ruangan..."
+              disabled={loading}
+            />
+          </div>
 
-        {/* Tombol Aksi */}
-        <div className="flex justify-between items-center pt-4 border-t">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            className="inline-flex items-center gap-2 py-2 px-4 rounded-lg border border-gray-400 text-gray-700 hover:bg-gray-100"
-            disabled={loading}
-          >
-            <ArrowLeft size={16} /> Kembali
-          </button>
+          {/* Action Buttons */}
+          <div className="flex flex-col sm:flex-row justify-between items-center gap-4 pt-6 border-t border-gray-200">
+            <button
+              type="button"
+              onClick={() => router.back()}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl border-2 border-gray-300 text-gray-700 font-semibold hover:bg-gray-50 hover:border-gray-400 transition-all duration-200"
+              disabled={loading}
+            >
+              <ArrowLeft size={18} />
+              Kembali
+            </button>
 
-          <button
-            type="submit"
-            className={`inline-flex items-center gap-2 bg-green-600 text-white py-2 px-6 rounded-lg font-semibold hover:bg-green-700 transition ${loading ? 'opacity-50 cursor-not-allowed' : ''}`}
-            disabled={loading}
-          >
-            <Save size={16} /> {loading ? 'Menyimpan...' : (mode === 'tambah' ? 'Simpan Ruangan' : 'Perbarui Ruangan')}
-          </button>
-        </div>
-      </form>
+            <button
+              type="submit"
+              className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl hover:scale-[1.02] transition-all duration-200 ${loading ? 'opacity-50 cursor-not-allowed' : ''}`}
+              disabled={loading}
+            >
+              <Save size={18} />
+              {loading ? 'Menyimpan...' : (mode === 'tambah' ? 'Simpan Ruangan' : 'Perbarui Ruangan')}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   )
 }
